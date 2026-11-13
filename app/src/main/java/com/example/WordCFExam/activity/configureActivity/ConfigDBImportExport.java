@@ -25,6 +25,7 @@ import android.widget.Toast;
 
 import com.example.WordCFExam.R;
 import com.example.WordCFExam.database.DatabaseClient;
+import com.example.WordCFExam.service.DialogService;
 import com.example.WordCFExam.utitliy.FileUtils;
 
 import java.io.File;
@@ -88,7 +89,7 @@ public class ConfigDBImportExport extends AppCompatActivity {
                 if (importFileDB!=null) {
                     handlerImportClick();
                 } else {
-                    Toast.makeText(getApplicationContext(), "Please choose file to import.",  Toast.LENGTH_SHORT).show();
+                    DialogService.showError(ConfigDBImportExport.this, "Please choose file to import.");
                 }
             }
         });
@@ -114,7 +115,7 @@ public class ConfigDBImportExport extends AppCompatActivity {
                     FILE_SELECT_CODE);
         } catch (android.content.ActivityNotFoundException ex) {
             // Potentially direct the user to the Market with a Dialog
-            Toast.makeText(this, "Please install a File Manager.",  Toast.LENGTH_SHORT).show();
+            DialogService.showError(this, "Please install a File Manager.");
         }
     }
 
@@ -144,8 +145,7 @@ public class ConfigDBImportExport extends AppCompatActivity {
                     if (importFileDB.exists()) {
                         tv_chosenFileName.setText(importFileDB.getName());
                     } else {
-                        Toast.makeText(getBaseContext(), "Can not select the file.",
-                                Toast.LENGTH_LONG).show();
+                        DialogService.showError(this, "Can not select the file.");
                     }
 
 
@@ -215,12 +215,12 @@ public class ConfigDBImportExport extends AppCompatActivity {
                                 Toast.makeText(getBaseContext(), "Successfully Imported",
                                         Toast.LENGTH_LONG).show();
                             } else {
-                                Toast.makeText(getBaseContext(), "Error Importation",
-                                        Toast.LENGTH_LONG).show();
+                                DialogService.showError(ConfigDBImportExport.this,
+                                        "Error Importation: the backup file or current database does not exist."
+                                                + "\nBackup file: " + importFileDB.getAbsolutePath());
                             }
                         } catch (IOException e) {
-                            Toast.makeText(getBaseContext(), "Error: " + e.getMessage(),
-                                    Toast.LENGTH_LONG).show();
+                            DialogService.showError(ConfigDBImportExport.this, e);
                         }
 
                     }
