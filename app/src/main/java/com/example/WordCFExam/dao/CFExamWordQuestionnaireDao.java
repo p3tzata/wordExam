@@ -59,7 +59,9 @@ public abstract class CFExamWordQuestionnaireDao implements CrudDao<CFExamWordQu
             "q.entryPointDateTime + " +
             "(IFNULL((q.postponeInMinute*60*1000),0)) " +
             "+ case when (IFNULL((q.postponeInMinute*60*1000),0))>0 then 0 else (p.lastOfPeriodInMinute*60*1000)  end < :currentTime " +
-            "ORDER BY w.wordString"
+            "ORDER BY q.entryPointDateTime + " +
+            "(IFNULL((q.postponeInMinute*60*1000),0)) " +
+            "+ case when (IFNULL((q.postponeInMinute*60*1000),0))>0 then 0 else (p.lastOfPeriodInMinute*60*1000) end ASC"
     )
     abstract public List<CFExamWordQuestionnaireCross> findAllNeedProceed(Long profileID,Long currentTime);
 
