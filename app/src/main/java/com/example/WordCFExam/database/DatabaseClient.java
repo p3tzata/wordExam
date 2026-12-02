@@ -20,10 +20,17 @@ public class DatabaseClient {
         //creating the app database with Room database builder
         //MyToDos is the name of the database
         appDatabase = Room.databaseBuilder(mCtx, WordRoomDatabase.class, "WordCFExamDB")
-                .addMigrations(MIGRATION_15_16)
+                .addMigrations(MIGRATION_16_17, MIGRATION_15_16)
                 //.fallbackToDestructiveMigration()
                 .build();
     }
+
+    static final Migration MIGRATION_16_17 = new Migration(16, 17) {
+        @Override
+        public void migrate(SupportSQLiteDatabase database) {
+            database.execSQL("ALTER TABLE 'CFExamProfile' ADD COLUMN 'isDefault' INTEGER NOT NULL DEFAULT 0");
+        }
+    };
 
     static final Migration MIGRATION_15_16 = new Migration(15, 16) { // From version 1 to version 2
         @Override

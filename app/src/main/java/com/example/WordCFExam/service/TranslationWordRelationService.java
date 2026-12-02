@@ -43,7 +43,7 @@ public class TranslationWordRelationService extends BaseCrudService<TranslationW
     }
 
 
-    public boolean createWordRelation(Word foreignWord, WordCreationDTO wordCreationDTO) {
+    public Word createWordRelation(Word foreignWord, WordCreationDTO wordCreationDTO) {
 
         Word nativeWord = findOrCreateWord(wordCreationDTO);
 
@@ -51,9 +51,9 @@ public class TranslationWordRelationService extends BaseCrudService<TranslationW
         translationWordRelation.setForeignWordID(foreignWord.getWordID());
         translationWordRelation.setNativeWordID(nativeWord.getWordID());
         if (super.getRepository().inset(translationWordRelation)!=null) {
-            return true;
+            return nativeWord;
         } else {
-            return false;
+            return null;
         }
 
 
@@ -92,7 +92,7 @@ public class TranslationWordRelationService extends BaseCrudService<TranslationW
             Integer deleteResult = wordService.delete(nativeWord);
             return deleteResult>0;
         }
-        return false;
+        return true;
 
 
 

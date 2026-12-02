@@ -20,6 +20,8 @@ import com.example.WordCFExam.activity.base.onMenuItemClickHandlerExecutor;
 import com.example.WordCFExam.adapter.configure.CFExamProfileEditableAdapter;
 import com.example.WordCFExam.entity.exam.CFExamProfile;
 import com.example.WordCFExam.factory.FactoryUtil;
+import com.example.WordCFExam.utitliy.DbExecutor;
+import com.example.WordCFExam.utitliy.DbExecutorImp;
 import com.example.WordCFExam.service.exam.CFExamProfileService;
 import com.example.WordCFExam.utitliy.Session;
 import com.example.WordCFExam.utitliy.SessionNameAttribute;
@@ -150,7 +152,7 @@ public class ConfigCFExamProfileActivity extends
 
 
         if (isEditMode && selectedItem!=null) {
-            et_newItem.setText(selectedItem.getLabelText());
+            et_newItem.setText(selectedItem.getName());
 
         }
 
@@ -196,6 +198,7 @@ public class ConfigCFExamProfileActivity extends
         popupMenu.inflate(popupMenuID);
         Menu menu = popupMenu.getMenu();
         menu.getItem(0).setTitle("Edit Points");
+        menu.getItem(1).setTitle(selectedItem.getIsDefault() ? "Unset default" : "Set as default");
 
         //adding click listener
         popupMenu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() {
@@ -222,6 +225,13 @@ public class ConfigCFExamProfileActivity extends
             }
         });
 
+        mapping.put( R.id.menu_view,new onMenuItemClickHandlerExecutor() {
+            @Override
+            public void execute() {
+                handlerToggleDefaultClick(selectedItem);
+            }
+        });
+
         mapping.put( R.id.menu_update,new onMenuItemClickHandlerExecutor() {
             @Override
             public void execute() {
@@ -237,6 +247,27 @@ public class ConfigCFExamProfileActivity extends
         });
 
 
+    }
+
+    private void handlerToggleDefaultClick(CFExamProfile selectedItem) {
+        DbExecutorImp<Boolean> dbExecutor = FactoryUtil.<Boolean>createDbExecutor();
+        dbExecutor.execute_(new DbExecutor<Boolean>() {
+            @Override
+            public Boolean doInBackground() {
+                CFExamProfileService service = FactoryUtil.createCFExamProfileService(getApplication());
+                if (selectedItem.getIsDefault()) {
+                    service.unsetDefault(selectedItem);
+                } else {
+                    service.setDefault(selectedItem);
+                }
+                return true;
+            }
+
+            @Override
+            public void onPostExecute(Boolean item) {
+                getItems();
+            }
+        });
     }
 
     private void handlerUpdateChildrenClick(boolean b, CFExamProfile selectedItem) {

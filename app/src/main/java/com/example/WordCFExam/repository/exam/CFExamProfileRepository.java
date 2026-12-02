@@ -12,4 +12,16 @@ public class CFExamProfileRepository extends BaseNameCrudRepository<CFExamProfil
         super(application);
         super.setDao(super.getAppDatabase().cfExamProfileDao());
     }
+
+    public CFExamProfile findDefault(Long profileID) {
+        return getDao().findDefault(profileID);
+    }
+
+    public void setDefault(Long profileID, Long cfExamProfileID) {
+        getDao().setDefault(profileID, cfExamProfileID);
+    }
+
+    public void clearDefault(Long profileID) {
+        getDao().clearDefault(profileID);
+    }
 }

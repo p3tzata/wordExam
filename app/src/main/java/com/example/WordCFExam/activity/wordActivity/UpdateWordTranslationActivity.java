@@ -187,8 +187,12 @@ public class UpdateWordTranslationActivity extends BaseEditableAppCompatActivity
                         wordCreationDTO.setLanguageID(UpdateWordTranslationActivity.this.translationAndLanguages.getNativeLanguage().getLanguageID());
                         wordCreationDTO.setProfileID(Session.getLongAttribute(UpdateWordTranslationActivity.this, SessionNameAttribute.ProfileID,0L));
 
-                        boolean wordRelationStatus = translationWordRelationService.createWordRelation(word, wordCreationDTO);
-                        return wordRelationStatus;
+                        Word nativeWord = translationWordRelationService.createWordRelation(word, wordCreationDTO);
+                        if (nativeWord == null) {
+                            return false;
+                        }
+                        assignDefaultCFExamProfile(nativeWord, wordCreationDTO.getProfileID());
+                        return true;
                     }
 
                     @Override
@@ -209,8 +213,28 @@ public class UpdateWordTranslationActivity extends BaseEditableAppCompatActivity
 
         //myDialog.setCancelable(false);
         myDialog.show();
+        et_newItem.requestFocus();
 
 
+    }
+
+    private void assignDefaultCFExamProfile(Word nativeWord, Long profileID) {
+        CFExamProfileService profileService = FactoryUtil.createCFExamProfileService(getApplication());
+        CFExamProfile defaultProfile = profileService.findDefault(profileID);
+        if (defaultProfile == null) {
+            return;
+        }
+
+        CFExamWordQuestionnaireService questionnaireService = FactoryUtil.createCFExamQuestionnaireService(getApplication());
+        if (questionnaireService.findByWordID(nativeWord.getWordID(), fromLanguageID) == null
+                && cfExamProfilePointServiceHasPoints(defaultProfile)) {
+            questionnaireService.create(nativeWord.getWordID(), fromLanguageID, defaultProfile);
+        }
+    }
+
+    private boolean cfExamProfilePointServiceHasPoints(CFExamProfile profile) {
+        return FactoryUtil.createCFExamProfilePointService(getApplication())
+                .findFirstProfilePoint(profile.getCFExamProfileID()) != null;
     }
 
     @Override
@@ -227,9 +251,13 @@ public class UpdateWordTranslationActivity extends BaseEditableAppCompatActivity
             public void onPostExecute(Boolean item) {
                 if (item) {
                     Toast.makeText(getContext(), "Successfully delete", Toast.LENGTH_SHORT).show();
-                    UpdateWordTranslationActivity.this.myDialog.dismiss();
+                    if (UpdateWordTranslationActivity.this.myDialog != null) {
+                        UpdateWordTranslationActivity.this.myDialog.dismiss();
+                    }
                 } else {
-                    UpdateWordTranslationActivity.this.myDialog.dismiss();
+                    if (UpdateWordTranslationActivity.this.myDialog != null) {
+                        UpdateWordTranslationActivity.this.myDialog.dismiss();
+                    }
                     Toast.makeText(getContext(), "Something went wrong: ", Toast.LENGTH_SHORT).show();
                 }
                 getItems();

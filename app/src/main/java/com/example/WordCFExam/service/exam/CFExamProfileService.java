@@ -15,5 +15,17 @@ implements NameableCrudService<CFExamProfile> {
         super(application,new CFExamProfileRepository(application));
     }
 
+    public CFExamProfile findDefault(Long profileID) {
+        return getRepository().findDefault(profileID);
+    }
+
+    public void setDefault(CFExamProfile cfExamProfile) {
+        getRepository().setDefault(cfExamProfile.getProfileID(), cfExamProfile.getCFExamProfileID());
+    }
+
+    public void unsetDefault(CFExamProfile cfExamProfile) {
+        getRepository().clearDefault(cfExamProfile.getProfileID());
+    }
+
 
 }

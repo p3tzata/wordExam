@@ -1,6 +1,7 @@
 package com.example.WordCFExam.entity.exam;
 
 import androidx.annotation.NonNull;
+import androidx.room.ColumnInfo;
 import androidx.room.Entity;
 import androidx.room.ForeignKey;
 import androidx.room.Index;
@@ -28,6 +29,17 @@ public class CFExamProfile implements Serializable, TextLabelable {
 
     @NonNull
     private String name;
+
+    @ColumnInfo(defaultValue = "0")
+    private boolean isDefault;
+
+    public boolean getIsDefault() {
+        return isDefault;
+    }
+
+    public void setIsDefault(boolean isDefault) {
+        this.isDefault = isDefault;
+    }
 
     public Long getCFExamProfileID() {
         return CFExamProfileID;
@@ -57,6 +69,6 @@ public class CFExamProfile implements Serializable, TextLabelable {
 
     @Override
     public String getLabelText() {
-        return getName();
+        return isDefault ? getName() + " [Default]" : getName();
     }
 }
