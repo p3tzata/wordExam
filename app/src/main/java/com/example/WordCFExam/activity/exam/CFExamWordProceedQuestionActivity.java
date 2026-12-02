@@ -20,6 +20,8 @@ import com.example.WordCFExam.activity.wordActivity.ShowForeignWordActivity;
 import com.example.WordCFExam.activity.wordActivity.ShowNativeWordActivity;
 import com.example.WordCFExam.entity.HelpSentence;
 import com.example.WordCFExam.entity.Language;
+import com.example.WordCFExam.entity.Word;
+import com.example.WordCFExam.entity.dto.WordCFExamCross;
 import com.example.WordCFExam.entity.dto.TranslationAndLanguages;
 import com.example.WordCFExam.entity.exam.CFExamWordQuestionnaireCross;
 import com.example.WordCFExam.factory.FactoryUtil;
@@ -91,6 +93,31 @@ public class CFExamWordProceedQuestionActivity extends AppCompatActivity {
 
         et_checkAnswer.requestFocus();
 
+    }
+
+    private void openHelp(boolean singleTranslation, Word foreignWord) {
+        Intent intent;
+        if (singleTranslation) {
+            intent = new Intent(getApplicationContext(), ShowForeignWordActivity.class);
+            intent.putExtra("translationToLanguageID", translationAndLanguages.getNativeLanguage().getLanguageID());
+            intent.putExtra("translationFromLanguageID", foreignWord.getLanguageID());
+            intent.putExtra("translationAndLanguages", translationAndLanguages);
+            intent.putExtra("word", foreignWord);
+            startActivity(intent);
+            return;
+        }
+        if (isTranslateToForeign) {
+            intent = new Intent(getApplicationContext(), ShowNativeWordActivity.class);
+        } else {
+            intent = new Intent(getApplicationContext(), ShowForeignWordActivity.class);
+        }
+        intent.putExtra("toLanguage",translationAndLanguages.getNativeLanguage());
+        intent.putExtra("fromLanguage",translationAndLanguages.getForeignLanguage());
+        intent.putExtra("translationAndLanguages",translationAndLanguages);
+        intent.putExtra("translationToLanguageID", cfExamQuestionnaireCross.getCfExamQuestionnaire().getTargetTranslationLanguageID());
+        intent.putExtra("translationFromLanguageID", cfExamQuestionnaireCross.getWord().getLanguageID());
+        intent.putExtra("word", cfExamQuestionnaireCross.getWord());
+        startActivity(intent);
     }
 
     private void findTranslationAndLanguage() {
@@ -246,21 +273,36 @@ public class CFExamWordProceedQuestionActivity extends AppCompatActivity {
         findViewById(R.id.btn_examHelp).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                Intent intent;
-                if (isTranslateToForeign) {
-                    intent = new Intent(getApplicationContext(), ShowNativeWordActivity.class);
-                } else {
-                    intent = new Intent(getApplicationContext(), ShowForeignWordActivity.class);
+                if (!isTranslateToForeign) {
+                    openHelp(false, null);
+                    return;
                 }
+                DbExecutorImp<List<WordCFExamCross>> dbExecutor = FactoryUtil.<List<WordCFExamCross>>createDbExecutor();
+                dbExecutor.execute_(new DbExecutor<List<WordCFExamCross>>() {
+                    @Override
+                    public List<WordCFExamCross> doInBackground() {
+                        return FactoryUtil.createTranslationWordRelationService(getApplication()).translateFromNativeCFExamCross(
+                                cfExamQuestionnaireCross.getWord().getWordID(),
+                                cfExamQuestionnaireCross.getCfExamQuestionnaire().getTargetTranslationLanguageID());
+                    }
 
-                intent.putExtra("toLanguage",translationAndLanguages.getNativeLanguage());
-                intent.putExtra("fromLanguage",translationAndLanguages.getForeignLanguage());
-                intent.putExtra("translationAndLanguages",translationAndLanguages);
-
-                intent.putExtra("translationToLanguageID", cfExamQuestionnaireCross.getCfExamQuestionnaire().getTargetTranslationLanguageID());
-                intent.putExtra("translationFromLanguageID", cfExamQuestionnaireCross.getWord().getLanguageID());
-                intent.putExtra("word", cfExamQuestionnaireCross.getWord());
-                startActivity(intent);
+                    @Override
+                    public void onPostExecute(List<WordCFExamCross> item) {
+                        if (item != null && item.size() == 1) {
+                            // Copy into a plain Word: the loaded instance is an anonymous, non-serializable subclass.
+                            Word source = item.get(0).getWord();
+                            Word foreignWord = new Word();
+                            foreignWord.setWordString(source.getWordString());
+                            foreignWord.setWordFormID(source.getWordFormID());
+                            foreignWord.setLanguageID(source.getLanguageID());
+                            foreignWord.setProfileID(source.getProfileID());
+                            foreignWord.setWordID(source.getWordID());
+                            openHelp(true, foreignWord);
+                        } else {
+                            openHelp(false, null);
+                        }
+                    }
+                });
             }
         });
 
