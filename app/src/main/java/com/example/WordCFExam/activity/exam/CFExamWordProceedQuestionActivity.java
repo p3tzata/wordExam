@@ -2,13 +2,17 @@ package com.example.WordCFExam.activity.exam;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import android.Manifest;
 import android.app.Dialog;
+import android.content.pm.PackageManager;
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.DisplayMetrics;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.WindowManager;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.ListView;
@@ -32,6 +36,7 @@ import com.example.WordCFExam.utitliy.DbExecutor;
 import com.example.WordCFExam.utitliy.DbExecutorImp;
 import com.example.WordCFExam.utitliy.Session;
 import com.example.WordCFExam.utitliy.SessionNameAttribute;
+import com.example.WordCFExam.utitliy.SpeechToTextUtil;
 import com.example.WordCFExam.utitliy.TextToSpeechUtil;
 
 import java.util.ArrayList;
@@ -45,6 +50,9 @@ public class CFExamWordProceedQuestionActivity extends AppCompatActivity {
     private CFExamWordQuestionnaireService cfExamWordQuestionnaireService;
     private TextToSpeechUtil textToSpeechUtil;
     private TextToSpeechUtil foreignSpeechUtil;
+    private SpeechToTextUtil speechToTextUtil;
+    private static final int REQ_RECORD_AUDIO = 4711;
+    private static final double PASS_SCORE = 0.85;
     private List<String> foreignWordList = new ArrayList<>();
     private boolean isTranslateToForeign;
     private CFExamWordQuestionnaireService cfExamQuestionnaireService;
@@ -286,6 +294,8 @@ public class CFExamWordProceedQuestionActivity extends AppCompatActivity {
             foreignSpeechUtil.speakWords(foreignWordList, 700);
         });
 
+        findViewById(R.id.btn_examSpeak).setOnClickListener(view -> startPronunciationPractice());
+
         findViewById(R.id.btn_examHelp).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -448,6 +458,134 @@ public class CFExamWordProceedQuestionActivity extends AppCompatActivity {
 
 
     }
+    private void hideKeyboardAndClearFocus() {
+        View answer = findViewById(R.id.et_checkAnswer);
+        // Move focus to the root so Android doesn't hand it straight back to the EditText
+        View root = findViewById(R.id.tx_examWord);
+        root.setFocusableInTouchMode(true);
+        root.requestFocus();
+        answer.clearFocus();
+        InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+        imm.hideSoftInputFromWindow(answer.getWindowToken(), 0);
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
+    }
+
+    private void startPronunciationPractice() {
+        hideKeyboardAndClearFocus();
+        if (translationAndLanguages == null || translationAndLanguages.getForeignLanguage() == null
+                || foreignWordList.isEmpty()) {
+            Toast.makeText(getApplicationContext(), "Not ready", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_RECORD_AUDIO);
+            return;
+        }
+        if (!SpeechToTextUtil.isAvailable(this)) {
+            Toast.makeText(getApplicationContext(), "Speech recognition not available", Toast.LENGTH_LONG).show();
+            return;
+        }
+        final TextView result = findViewById(R.id.tx_speechResult);
+        final Button speakBtn = findViewById(R.id.btn_examSpeak);
+        if (speechToTextUtil != null) {
+            speechToTextUtil.destroy();
+        }
+        speechToTextUtil = new SpeechToTextUtil(this,
+                translationAndLanguages.getForeignLanguage().getLocaleLanguageTag(),
+                new SpeechToTextUtil.Listener() {
+                    @Override
+                    public void onListening() {
+                        speakBtn.setEnabled(false);
+                        result.setText("Listening...");
+                    }
+
+                    @Override
+                    public void onPartial(String text) {
+                        result.setText(text);
+                    }
+
+                    @Override
+                    public void onResults(List<String> candidates) {
+                        speakBtn.setEnabled(true);
+                        showPronunciationResult(result, candidates);
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        speakBtn.setEnabled(true);
+                        result.setText(message);
+                    }
+                });
+        speechToTextUtil.startListening();
+    }
+
+    // Word list: every expected word must be heard. Sentence (more spoken tokens than the words
+    // together have): one matching word is enough and the others are not reported as wrong.
+    private void showPronunciationResult(TextView result, List<String> candidates) {
+        int expectedTokens = 0;
+        for (String word : foreignWordList) {
+            expectedTokens += SpeechToTextUtil.tokenCount(word);
+        }
+        List<SpeechToTextUtil.Match> bestMatches = null;
+        int bestFound = -1;
+        double bestSum = -1;
+        String bestCandidate = "";
+        for (String candidate : candidates) {
+            List<SpeechToTextUtil.Match> matches = new ArrayList<>();
+            int found = 0;
+            double sum = 0;
+            for (String word : foreignWordList) {
+                SpeechToTextUtil.Match m = SpeechToTextUtil.findWord(candidate, word);
+                matches.add(m);
+                sum += m.score;
+                if (m.score >= PASS_SCORE) {
+                    found++;
+                }
+            }
+            if (found > bestFound || (found == bestFound && sum > bestSum)) {
+                bestFound = found;
+                bestSum = sum;
+                bestMatches = matches;
+                bestCandidate = candidate;
+            }
+        }
+        boolean sentence = foreignWordList.size() > 1
+                && SpeechToTextUtil.tokenCount(bestCandidate) > expectedTokens;
+        StringBuilder sb = new StringBuilder();
+        sb.append("Heard: ").append(bestCandidate).append("\n");
+        if (!sentence) {
+            sb.append(bestFound).append("/").append(foreignWordList.size()).append("\n");
+        }
+        for (int i = 0; i < foreignWordList.size(); i++) {
+            SpeechToTextUtil.Match m = bestMatches.get(i);
+            if (m.score >= PASS_SCORE) {
+                sb.append("✔ ").append(foreignWordList.get(i)).append("\n");
+            } else if (!sentence || bestFound == 0) {
+                sb.append("✘ ").append(foreignWordList.get(i)).append("\n");
+            }
+        }
+        result.setText(sb.toString().trim());
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_RECORD_AUDIO && grantResults.length > 0
+                && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            startPronunciationPractice();
+        } else if (requestCode == REQ_RECORD_AUDIO) {
+            Toast.makeText(getApplicationContext(), "Microphone permission denied", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (speechToTextUtil != null) {
+            speechToTextUtil.destroy();
+        }
+        super.onDestroy();
+    }
+
     private void loadForeignWords() {
         if (!isTranslateToForeign) {
             foreignWordList.add(cfExamQuestionnaireCross.getWord().getWordString());

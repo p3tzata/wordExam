@@ -121,6 +121,19 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Pronounce" />
+
+        <Button
+            android:id="@+id/btn_examSpeak"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Practice (mic)" />
+
+        <TextView
+            android:id="@+id/tx_speechResult"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:textSize="18sp" />
         </LinearLayout>
     </LinearLayout>
 
