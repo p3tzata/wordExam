@@ -44,6 +44,8 @@ public class CFExamWordProceedQuestionActivity extends AppCompatActivity {
     private LanguageService languageService;
     private CFExamWordQuestionnaireService cfExamWordQuestionnaireService;
     private TextToSpeechUtil textToSpeechUtil;
+    private TextToSpeechUtil foreignSpeechUtil;
+    private List<String> foreignWordList = new ArrayList<>();
     private boolean isTranslateToForeign;
     private CFExamWordQuestionnaireService cfExamQuestionnaireService;
     private Dialog myDialog;
@@ -154,6 +156,8 @@ public class CFExamWordProceedQuestionActivity extends AppCompatActivity {
                         language = translationAndLanguages.getNativeLanguage();
                     }
                     textToSpeechUtil = new TextToSpeechUtil(language, getApplicationContext());
+                    foreignSpeechUtil = isTranslateToForeign ? textToSpeechUtil
+                            : new TextToSpeechUtil(translationAndLanguages.getForeignLanguage(), getApplicationContext());
 
                 } catch (Exception ex) {
                   ; // Toast.makeText(getApplicationContext(), "Warning: Can not identify Language Locate Tag", Toast.LENGTH_LONG).show();
@@ -269,6 +273,18 @@ public class CFExamWordProceedQuestionActivity extends AppCompatActivity {
         });
 
 
+
+        findViewById(R.id.btn_examPronounce).setOnClickListener(view -> {
+            if (foreignSpeechUtil == null) {
+                Toast.makeText(getApplicationContext(), "No sound", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (foreignWordList.isEmpty()) {
+                Toast.makeText(getApplicationContext(), "No sound", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            foreignSpeechUtil.speakWords(foreignWordList, 700);
+        });
 
         findViewById(R.id.btn_examHelp).setOnClickListener(new View.OnClickListener() {
             @Override
@@ -432,6 +448,37 @@ public class CFExamWordProceedQuestionActivity extends AppCompatActivity {
 
 
     }
+    private void loadForeignWords() {
+        if (!isTranslateToForeign) {
+            foreignWordList.add(cfExamQuestionnaireCross.getWord().getWordString());
+            return;
+        }
+        DbExecutorImp<List<WordCFExamCross>> executor = FactoryUtil.<List<WordCFExamCross>>createDbExecutor();
+        executor.execute_(new DbExecutor<List<WordCFExamCross>>() {
+            @Override
+            public List<WordCFExamCross> doInBackground() {
+                return FactoryUtil.createTranslationWordRelationService(getApplication()).translateFromNativeCFExamCross(
+                        cfExamQuestionnaireCross.getWord().getWordID(),
+                        cfExamQuestionnaireCross.getCfExamQuestionnaire().getTargetTranslationLanguageID());
+            }
+
+            @Override
+            public void onPostExecute(List<WordCFExamCross> item) {
+                if (item == null) {
+                    return;
+                }
+                List<String> words = new ArrayList<>();
+                for (WordCFExamCross cross : item) {
+                    words.add(cross.getWord().getWordString());
+                }
+                foreignWordList = words;
+                if (words.size() > 1) {
+                    ((Button) findViewById(R.id.btn_examPronounce)).setText("Pronounce (" + words.size() + ")");
+                }
+            }
+        });
+    }
+
     private void getHelpSentence() {
         if (isTranslateToForeign) {
 // textToSpeechUtil.speak("test","test");
@@ -492,6 +539,7 @@ public class CFExamWordProceedQuestionActivity extends AppCompatActivity {
                     isTranslateToForeign=item;
                     findTranslationAndLanguage();
                     getHelpSentence();
+                    loadForeignWords();
 
 
                 } else {

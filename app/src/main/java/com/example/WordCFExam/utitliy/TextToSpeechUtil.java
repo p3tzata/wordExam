@@ -8,6 +8,7 @@ import com.example.WordCFExam.entity.Language;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 
 public class TextToSpeechUtil {
@@ -57,6 +58,16 @@ public class TextToSpeechUtil {
     public void playSilentUtterance(long seconds) {
 
         textToSpeech.playSilentUtterance(seconds * 1000, 1, null);
+    }
+
+    public void speakWords(List<String> words, long pauseMillis) {
+        textToSpeech.stop();
+        for (int i = 0; i < words.size(); i++) {
+            textToSpeech.speak(words.get(i), TextToSpeech.QUEUE_ADD, null, null);
+            if (i < words.size() - 1) {
+                textToSpeech.playSilentUtterance(pauseMillis, TextToSpeech.QUEUE_ADD, null);
+            }
+        }
     }
 
     public void shutdown() {

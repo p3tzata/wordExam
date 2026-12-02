@@ -13,10 +13,15 @@
         android:paddingTop="10sp">
 
 
-        <TableRow
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="center">
+            android:layout_gravity="center"
+            android:orientation="vertical">
+
+        <TableRow
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content">
 
 
             <Button
@@ -47,6 +52,8 @@
 
         </TableRow>
 
+        </LinearLayout>
+
         <TextView
             android:id="@+id/tx_examTask"
             android:layout_width="wrap_content"
@@ -74,10 +81,15 @@
             android:inputType="textMultiLine" />
 
 
-        <TableRow
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="center">
+            android:layout_gravity="center"
+            android:orientation="vertical">
+
+        <TableRow
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content">
 
             <Button
                 android:id="@+id/btn_examHelp"
@@ -103,6 +115,13 @@
                 android:layout_height="wrap_content"
                 android:text="Ok" />
         </TableRow>
+
+        <Button
+            android:id="@+id/btn_examPronounce"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Pronounce" />
+        </LinearLayout>
     </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>
