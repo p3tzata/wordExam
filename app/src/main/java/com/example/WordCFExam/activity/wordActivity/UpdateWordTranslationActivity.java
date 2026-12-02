@@ -162,12 +162,22 @@ public class UpdateWordTranslationActivity extends BaseEditableAppCompatActivity
             }
         });
 
+        if (isEditMode && selectedItem != null) {
+            et_newItem.setText(selectedItem.getWordString());
+        }
+
         btn_Submit.setOnClickListener(new View.OnClickListener()
         {
 
             @Override
             public void onClick(View v)
             {
+                if (isEditMode) {
+                    selectedItem.setWordString(et_newItem.getText().toString());
+                    updateItem(selectedItem);
+                    myDialog.dismiss();
+                    return;
+                }
                 DbExecutorImp<Boolean> dbExecutor = FactoryUtil.<Boolean>createDbExecutor();
                 dbExecutor.execute_(new DbExecutor<Boolean>() {
                     @Override
@@ -247,7 +257,7 @@ public class UpdateWordTranslationActivity extends BaseEditableAppCompatActivity
         Menu menu = popupMenu.getMenu();
         menu.getItem(0).setTitle("Set/Unset CF exam");
         menu.getItem(1).setVisible(false);
-        menu.getItem(2).setVisible(false);
+        menu.getItem(2).setTitle("Update word");
 
         //adding click listener
         popupMenu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() {
@@ -271,6 +281,13 @@ public class UpdateWordTranslationActivity extends BaseEditableAppCompatActivity
             @Override
             public void execute() {
                 handlerSetCFExamClick(selectedItem);
+            }
+        });
+
+        mapping.put(R.id.menu_update, new onMenuItemClickHandlerExecutor() {
+            @Override
+            public void execute() {
+                getContext().handlerCreateUpdateClick(true, selectedItem);
             }
         });
 
